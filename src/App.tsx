@@ -386,13 +386,41 @@ export default function App() {
   };
 
   const handleSignIn = async () => {
+    if (authBusy) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setAuthNotice('You appear offline. Reconnect to sign in to your parish account.');
+      return;
+    }
     setAuthBusy(true);
     setAuthNotice(null);
     try {
       await signInWithPopup(auth, googleAuthProvider);
-    } catch (err) {
-      console.error('Google sign-in error:', err);
-      setAuthNotice('Sign-in was canceled or unavailable.');
+    } catch (err: unknown) {
+      const code =
+        err && typeof err === 'object' && 'code' in err
+          ? String((err as { code?: unknown }).code ?? '')
+          : '';
+
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setAuthNotice('Sign-in was canceled.');
+      } else if (code === 'auth/popup-blocked') {
+        setAuthNotice(
+          'Pop-up sign-in was blocked by your browser. Please allow pop-ups for this site and try again.'
+        );
+      } else if (code === 'auth/internal-error' || code === 'auth/network-request-failed') {
+        console.warn('Google sign-in unavailable:', code);
+        setAuthNotice(
+          'Google sign-in could not connect. Check your connection or allow scripts/pop-ups for Google Sign-In, then try again.'
+        );
+      } else if (code === 'auth/unauthorized-domain') {
+        console.warn('Google sign-in unauthorized domain:', window.location.hostname);
+        setAuthNotice(
+          'This domain is not yet authorized in Firebase Authentication settings.'
+        );
+      } else {
+        console.warn('Google sign-in could not complete:', err);
+        setAuthNotice('Sign-in was unavailable. Your local data remains saved on this device.');
+      }
     } finally {
       setAuthBusy(false);
     }
