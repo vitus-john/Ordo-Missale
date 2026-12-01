@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: "Cormorant Garamond", Georgia, serif;
+    --font-serif: "Lora", Georgia, serif;
+    --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    --paper-bg: #fbf9f5;
+    --paper-surface: #f4efe6;
+    --paper-border: #e3dbce;
+    --ink-primary: #1c1917;
+    --ink-muted: #57534e;
+    --rubric-red: #991b1b;
+  }
+
+  html {
+    background-color: var(--paper-bg);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: var(--paper-bg);
+    color: var(--ink-primary);
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
+    overscroll-behavior-y: contain;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-missal {
+  font-family: var(--font-serif);
+}
+
+.font-ui {
+  font-family: var(--font-sans);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes vestmentSweep {
+  0% {
+    clip-path: inset(0 0 100% 0);
+  }
+  100% {
+    clip-path: inset(0 0 0% 0);
+  }
+}
+
+@keyframes scanLineMove {
+  0% {
+    top: 0%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.95;
+  }
+  90% {
+    opacity: 0.95;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes sacredFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes sacredGlow {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+@keyframes sacredRays {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.42;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.78;
+  }
+}
+
+.vestment-reveal {
+  animation: vestmentSweep 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.vestment-scanline {
+  animation: scanLineMove 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.sacred-float {
+  animation: sacredFloat 4.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sacred-glow {
+  animation: sacredGlow 3.6s ease-in-out infinite;
+}
+
+.sacred-rays {
+  animation: sacredRays 5.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vestment-reveal,
+  .vestment-scanline {
+    animation: none !important;
+    clip-path: inset(0 0 0 0) !important;
+  }
+  .sacred-float,
+  .sacred-glow,
+  .sacred-rays {
+    animation: none !important;
+  }
+}
+
+.reduced-motion-active .sacred-float,
+.reduced-motion-active .sacred-glow,
+.reduced-motion-active .sacred-rays {
+  animation: none !important;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Ordo Missale — Daily Missal & Liturgical Vestment Companion",
+  "description": "A daily Roman Missal and Bible reading companion allowing priests to navigate the liturgical calendar, inspect daily Mass propers, and select vestments for each celebration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
