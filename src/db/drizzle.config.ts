@@ -3,10 +3,10 @@ import * as dotenv from 'dotenv';
 
 dotenv.config();
 
-const sqlHost = process.env.SQL_HOST;
-const sqlDbName = process.env.SQL_DB_NAME;
-const user = process.env.SQL_ADMIN_USER;
-const password = process.env.SQL_ADMIN_PASSWORD;
+const sqlHost = process.env.PGHOST;
+const sqlDbName = process.env.PGDATABASE;
+const user = process.env.PGUSER;
+const password = process.env.PGPASSWORD;
 
 if (!sqlHost) {
   throw new Error('SQL_HOST must be set in environment variables.');
