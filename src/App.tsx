@@ -1053,7 +1053,7 @@ export default function App() {
 
       <footer className="hidden md:block border-t border-[#E3DBCE] py-6 px-4 sm:px-6 lg:px-8 text-xs text-[#57534E]">
         <div className="max-w-[1360px] mx-auto flex flex-wrap items-center justify-between gap-4">
-          <span>Ordo Missale · Sacristy, Roman Rite Missal, Holy Rosary &amp; Sacred Scripture</span>
+          <span>Ordo Missale · &copy; <a href="mailto:sipboyjohn@gmail.com">Vitus John</a> · {todayDate.getFullYear()}</span>
           <span>Prescribed liturgical colors follow the General Instruction of the Roman Missal.</span>
         </div>
       </footer>
