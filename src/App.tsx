@@ -11,6 +11,7 @@ import {
   LogIn,
   LogOut,
   ScrollText,
+  Sparkles,
 } from 'lucide-react';
 import { BibleReader } from './components/BibleReader';
 import { CatholicPrayers } from './components/CatholicPrayers';
@@ -24,6 +25,7 @@ import { PWAInstallButton } from './components/PWAInstallButton';
 import { RosaryMaterialFinish } from './components/Rosary3DScene';
 import { RosaryStudio } from './components/RosaryStudio';
 import { SacristyInventory } from './components/SacristyInventory';
+import { SaintsDirectory } from './components/SaintsDirectory';
 import { VestmentStudio } from './components/VestmentStudio';
 import { CATHOLIC_PRAYERS } from './data/catholicPrayers';
 import { formatIsoDate, getLiturgicalDay } from './data/liturgicalCalendar';
@@ -596,12 +598,20 @@ export default function App() {
     setRosaryAutoPray(false);
   };
 
-  // Required Order: Sacristy -> Missal -> Rosary -> Prayers & Saints -> Bible -> Favorites
+  const handleOpenFeastInMissal = (month: number, day: number) => {
+    const targetDate = new Date(selectedDate.getFullYear(), month - 1, day);
+    handleSelectDate(targetDate);
+    setMissalTab('propers');
+    navigateToRoute('/missal');
+  };
+
+  // Required Order: Sacristy -> Missal -> Rosary -> Saints -> Prayers -> Bible -> Favorites
   const navLinks: Array<{ href: AppRoute; label: string }> = [
     { href: '/sacristy', label: 'Sacristy' },
     { href: '/missal', label: 'Daily Missal' },
     { href: '/rosary', label: 'Holy Rosary' },
-    { href: '/prayers', label: 'Prayers & Saints' },
+    { href: '/saints', label: 'Saints' },
+    { href: '/prayers', label: 'Prayers' },
     { href: '/bible', label: 'Bible' },
     {
       href: '/favorites',
@@ -635,7 +645,7 @@ export default function App() {
           {/* Zone 2: Connected Page Navigation Links */}
           <nav
             aria-label="Primary pages"
-            className="hidden md:flex items-center gap-3.5 lg:gap-6 text-xs lg:text-sm font-medium text-[#57534E] min-w-0"
+            className="hidden md:flex items-center gap-3 lg:gap-5 text-xs lg:text-sm font-medium text-[#57534E] min-w-0"
           >
             {navLinks.map((item) => {
               const isActive = route === item.href;
@@ -660,11 +670,6 @@ export default function App() {
                     <>
                       <span className="lg:hidden">Rosary</span>
                       <span className="hidden lg:inline">Holy Rosary</span>
-                    </>
-                  ) : item.href === '/prayers' ? (
-                    <>
-                      <span className="lg:hidden">Prayers</span>
-                      <span className="hidden lg:inline">Prayers &amp; Saints</span>
                     </>
                   ) : (
                     item.label
@@ -932,9 +937,19 @@ export default function App() {
           />
         )}
 
-        {/* PAGE 4: CATHOLIC PRAYERS, NOVENAS & SAINTS */}
+        {/* PAGE 4: COMMUNION OF THE SAINTS (COMPLETE 12-MONTH DIRECTORY) */}
+        {route === '/saints' && (
+          <div className="max-w-[1200px] mx-auto bg-[#FBF9F5] border border-[#E3DBCE] rounded-2xl p-4 sm:p-8 lg:p-10">
+            <SaintsDirectory
+              selectedDate={selectedDate}
+              onOpenFeastInMissal={handleOpenFeastInMissal}
+            />
+          </div>
+        )}
+
+        {/* PAGE 5: CATHOLIC PRAYERS & NOVENAS */}
         {route === '/prayers' && (
-          <div className="max-w-[1040px] mx-auto bg-[#FBF9F5] border border-[#E3DBCE] rounded-2xl p-4 sm:p-8 lg:p-10 space-y-4">
+          <div className="max-w-[1160px] mx-auto bg-[#FBF9F5] border border-[#E3DBCE] rounded-2xl p-3.5 sm:p-7 lg:p-10 space-y-4 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-3 pb-2">
               <span className="text-xs text-[#57534E]">
                 Bookmark any prayer to keep it in your personal Favorites treasury.
@@ -950,7 +965,6 @@ export default function App() {
             </div>
 
             <CatholicPrayers
-              selectedDate={selectedDate}
               proseClass={proseClass}
               bookmarks={prayerBookmarks}
               onToggleBookmark={handleTogglePrayerBookmark}
@@ -1015,19 +1029,21 @@ export default function App() {
         day={liturgicalDay}
         activeColor={activeColor}
         onClose={() => setIsFeastModalOpen(false)}
+        onBrowseAllSaints={() => navigateToRoute('/saints')}
       />
 
-      {/* Mobile PWA Bottom Tab Navigation (Sacristy -> Missal -> Rosary -> Prayers -> Bible) */}
+      {/* Mobile PWA Bottom Tab Navigation (Sacristy -> Missal -> Rosary -> Saints -> Prayers -> Bible) */}
       <nav
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FBF9F5]/95 backdrop-blur-md border-t border-[#E3DBCE] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid grid-cols-5 h-15 items-center">
+        <div className="grid grid-cols-6 h-15 items-center">
           {(
             [
               { href: '/sacristy' as AppRoute, label: 'Sacristy', Icon: CalendarDays },
               { href: '/missal' as AppRoute, label: 'Missal', Icon: BookMarked },
               { href: '/rosary' as AppRoute, label: 'Rosary', Icon: Compass },
+              { href: '/saints' as AppRoute, label: 'Saints', Icon: Sparkles },
               { href: '/prayers' as AppRoute, label: 'Prayers', Icon: ScrollText },
               { href: '/bible' as AppRoute, label: 'Bible', Icon: BookOpen },
             ]
@@ -1039,11 +1055,11 @@ export default function App() {
                 href={href}
                 onClick={(e) => handleLinkClick(e, href)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+                className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
                   isActive ? 'text-[#991B1B] font-semibold' : 'text-[#57534E]'
                 }`}
               >
-                <Icon className="w-5 h-5" strokeWidth={isActive ? 2.2 : 1.75} />
+                <Icon className="w-[18px] h-[18px]" strokeWidth={isActive ? 2.2 : 1.75} />
                 <span>{label}</span>
               </a>
             );
@@ -1053,7 +1069,7 @@ export default function App() {
 
       <footer className="hidden md:block border-t border-[#E3DBCE] py-6 px-4 sm:px-6 lg:px-8 text-xs text-[#57534E]">
         <div className="max-w-[1360px] mx-auto flex flex-wrap items-center justify-between gap-4">
-          <span>Ordo Missale · &copy; <a href="mailto:sipboyjohn@gmail.com">Vitus John</a> · {todayDate.getFullYear()}</span>
+          <span>Ordo Missale · Sacristy, Roman Rite Missal, Holy Rosary &amp; Sacred Scripture</span>
           <span>Prescribed liturgical colors follow the General Instruction of the Roman Missal.</span>
         </div>
       </footer>

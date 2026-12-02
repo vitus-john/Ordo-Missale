@@ -74,7 +74,7 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
             No Favorite Prayers Yet
           </h2>
           <p className="text-sm text-[#57534E] max-w-md mx-auto">
-            Open the Prayers &amp; Saints library and tap the bookmark icon on any traditional prayer to keep it ready here for daily devotion.
+            Open the Prayers &amp; Novenas library and tap the bookmark icon on any traditional prayer to keep it ready here for daily devotion.
           </p>
           <a
             href="/prayers"
@@ -88,23 +88,23 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
           </a>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 min-w-0">
           {bookmarkedPrayers.map((p) => (
             <article
               key={p.id}
-              className="border border-[#E3DBCE] rounded-xl bg-[#F4EFE6]/50 p-4 sm:p-6 space-y-3 flex flex-col justify-between"
+              className="border border-[#E3DBCE] rounded-xl bg-[#F4EFE6]/50 p-4 sm:p-6 space-y-3 flex flex-col justify-between min-w-0"
             >
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <p className="text-[11px] uppercase tracking-[0.12em] text-[#57534E] font-medium">
+              <div className="space-y-3 min-w-0">
+                <div className="flex items-start justify-between gap-3 sm:gap-4 min-w-0">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] uppercase tracking-[0.12em] text-[#57534E] font-medium break-words">
                       {p.category} · {p.occasion}
                     </p>
-                    <h2 className="mt-1 font-display text-2xl font-semibold text-[#1C1917]">
+                    <h2 className="mt-1 font-display text-2xl font-semibold text-[#1C1917] break-words">
                       {p.title}
                     </h2>
                     {p.latinTitle && (
-                      <p className="font-missal italic text-xs text-[#57534E]">
+                      <p className="font-missal italic text-xs text-[#991B1B] break-words">
                         {p.latinTitle}
                       </p>
                     )}
@@ -113,25 +113,25 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
                     type="button"
                     onClick={() => onTogglePrayerBookmark(p.id)}
                     aria-label={`Remove ${p.title} from Favorites`}
-                    className="min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E3DBCE] bg-[#FBF9F5] text-xs font-medium text-[#991B1B] hover:bg-white transition-colors shrink-0"
+                    className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E3DBCE] bg-[#FBF9F5] text-xs font-medium text-[#991B1B] hover:bg-white transition-colors shrink-0"
                   >
                     <Bookmark className="w-3.5 h-3.5 fill-current" />
                     <span>Remove</span>
                   </button>
                 </div>
 
-                <div className={`font-missal text-[#1C1917] whitespace-pre-line ${proseClass}`}>
+                <div className={`font-missal text-[#1C1917] whitespace-pre-line break-words ${proseClass}`}>
                   {p.english}
                 </div>
 
                 {p.latin && (
-                  <p className="font-missal italic text-sm text-[#57534E] pt-2 border-t border-[#E3DBCE]/70">
+                  <p className="font-missal italic text-sm text-[#57534E] whitespace-pre-line break-words leading-relaxed pt-2 border-t border-[#E3DBCE]/70">
                     {p.latin}
                   </p>
                 )}
               </div>
 
-              <p className="text-xs text-[#57534E] pt-2">{p.note}</p>
+              <p className="text-xs text-[#57534E] pt-2 break-words">{p.note}</p>
             </article>
           ))}
         </div>

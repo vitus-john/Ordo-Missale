@@ -2,6 +2,7 @@ export type AppRoute =
   | '/sacristy'
   | '/missal'
   | '/rosary'
+  | '/saints'
   | '/prayers'
   | '/bible'
   | '/favorites';
@@ -10,6 +11,7 @@ export const APP_ROUTES: AppRoute[] = [
   '/sacristy',
   '/missal',
   '/rosary',
+  '/saints',
   '/prayers',
   '/bible',
   '/favorites',
