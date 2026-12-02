@@ -52,6 +52,10 @@ function isValidIntentionCategory(value: unknown): value is IntentionCategory {
 
 const app = express();
 
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, message: 'Express API is working' });
+});
+
 app.use(express.json({ limit: '256kb' }));
 
   app.get('/api/sacristy', requireAuth, async (req: AuthRequest, res) => {
