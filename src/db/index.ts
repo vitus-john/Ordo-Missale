@@ -8,19 +8,27 @@ declare global {
 
 export const createPool = () => {
   if (!global._postgresPool) {
+    const connectionString = process.env.DATABASE_URL;
+
+    if (!connectionString) {
+      throw new Error('DATABASE_URL is not configured.');
+    }
+
     global._postgresPool = new Pool({
-      host: process.env.PGHOST,
-      user: process.env.PGUSER,
-      password: process.env.PGPASSWORD,
-      database: process.env.PGDATABASE,
+      connectionString,
       max: 10,
       connectionTimeoutMillis: 15000,
+      idleTimeoutMillis: 30000,
     });
 
     global._postgresPool.on('error', (err) => {
-      console.error('Unexpected error on idle SQL pool client:', err);
+      console.error(
+        'Unexpected error on idle Neon PostgreSQL pool client:',
+        err
+      );
     });
   }
+
   return global._postgresPool;
 };
 
