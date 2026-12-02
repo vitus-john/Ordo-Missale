@@ -1,4 +1,6 @@
 import { LiturgicalColor } from './vestments';
+import type { ScriptureRefSpec } from '../lib/scriptureCitation';
+import { resolveEternalPropers } from '../lib/eternalLectionary';
 
 export type LiturgicalSeason =
   | 'Advent'
@@ -22,12 +24,16 @@ export interface MassReading {
   introRubric: string;
   paragraphs: string[];
   closingDialogue: string;
+  scriptureRef?: ScriptureRefSpec;
+  dynamicCitation?: boolean;
 }
 
 export interface ResponsorialPsalm {
   citation: string;
   response: string;
   stanzas: string[];
+  scriptureRef?: ScriptureRefSpec;
+  dynamicCitation?: boolean;
 }
 
 export interface LiturgicalDay {
@@ -124,12 +130,16 @@ function getRomanNumeral(num: number): string {
   return out;
 }
 
-function getSundayCycle(year: number, isAdventOrAfter: boolean): string {
+function getSundayLetter(year: number, isAdventOrAfter: boolean): 'A' | 'B' | 'C' {
   const cycleYear = isAdventOrAfter ? year + 1 : year;
   const rem = cycleYear % 3;
-  if (rem === 1) return 'Year A';
-  if (rem === 2) return 'Year B';
-  return 'Year C';
+  if (rem === 1) return 'A';
+  if (rem === 2) return 'B';
+  return 'C';
+}
+
+function getSundayCycle(year: number, isAdventOrAfter: boolean): string {
+  return `Year ${getSundayLetter(year, isAdventOrAfter)}`;
 }
 
 interface FixedFeastSpec {
@@ -149,158 +159,8 @@ interface FixedFeastSpec {
   prayerAfterCommunion: string;
 }
 
-// Curated full propers for key dates around November 2026 & major liturgical feasts
-const CURATED_DATES: Record<string, Partial<LiturgicalDay>> = {
-  '2026-11-22': {
-    title: 'Our Lord Jesus Christ, King of the Universe',
-    rank: 'Solemnity',
-    prescribedColor: 'white',
-    gloria: true,
-    creed: true,
-    alleluia: true,
-    sacristyNote: 'White or gold festive vestments. Concludes Ordinary Time Year C before Advent begins next Sunday.',
-    entranceAntiphon: 'How worthy is the Lamb who was slain, to receive power and divinity, and wisdom and strength and honor. To him belong glory and power for ever and ever.',
-    collect: 'Almighty ever-living God, whose will is to restore all things in your beloved Son, the King of the universe, grant, we pray, that the whole creation, set free from slavery, may render your majesty service and ceaselessly proclaim your praise.',
-    firstReading: {
-      label: 'First Reading',
-      citation: '2 Samuel 5:1–3',
-      introRubric: 'A reading from the second Book of Samuel',
-      paragraphs: [
-        'In those days, all the tribes of Israel came to David in Hebron and said: "Here we are, your bone and your flesh. In days past, when Saul was our king, it was you who led the Israelites out and brought them back. And the LORD said to you, \'You shall shepherd my people Israel and shall be commander of Israel.\'"',
-        'When all the elders of Israel came to David in Hebron, King David made an agreement with them there before the LORD, and they anointed him king of Israel.',
-      ],
-      closingDialogue: 'The word of the Lord. — Thanks be to God.',
-    },
-    psalm: {
-      citation: 'Psalm 122:1–2, 3–4, 4–5',
-      response: 'Let us go rejoicing to the house of the Lord.',
-      stanzas: [
-        'I rejoiced because they said to me, "We will go up to the house of the LORD." And now we have set foot within your gates, O Jerusalem.',
-        'Jerusalem, built as a city with compact unity. To it the tribes go up, the tribes of the LORD.',
-        'According to the decree for Israel, to give thanks to the name of the LORD. In it are set up judgment seats, seats for the house of David.',
-      ],
-    },
-    secondReading: {
-      label: 'Second Reading',
-      citation: 'Colossians 1:12–20',
-      introRubric: 'A reading from the Letter of Saint Paul to the Colossians',
-      paragraphs: [
-        'Brothers and sisters: Let us give thanks to the Father, who has made you fit to share in the inheritance of the holy ones in light. He delivered us from the power of darkness and transferred us to the kingdom of his beloved Son, in whom we have redemption, the forgiveness of sins.',
-        'He is the image of the invisible God, the firstborn of all creation. For in him were created all things in heaven and on earth, the visible and the invisible, whether thrones or dominions or principalities or powers; all things were created through him and for him.',
-      ],
-      closingDialogue: 'The word of the Lord. — Thanks be to God.',
-    },
-    gospelAcclamation: 'Blessed is he who comes in the name of the Lord! Blessed is the kingdom of our father David that is to come!',
-    gospel: {
-      label: 'Holy Gospel',
-      citation: 'Luke 23:35–43',
-      introRubric: 'A reading from the holy Gospel according to Luke',
-      paragraphs: [
-        'The rulers sneered at Jesus and said, "He saved others, let him save himself if he is the chosen one, the Christ of God." Even the soldiers jeered at him. As they approached to offer him wine they called out, "If you are King of the Jews, save yourself."',
-        'Above him there was an inscription that read, "This is the King of the Jews." Now one of the criminals hanging there reviled Jesus, saying, "Are you not the Christ? Save yourself and us." The other, however, rebuking him, said in reply, "Have you no fear of God, for you are subject to the same condemnation? And indeed, we have been condemned justly, for the sentence we received corresponds to our crimes, but this man has done nothing criminal."',
-        'Then he said, "Jesus, remember me when you come into your kingdom." He replied to him, "Amen, I say to you, today you will be with me in Paradise."',
-      ],
-      closingDialogue: 'The Gospel of the Lord. — Praise to you, Lord Jesus Christ.',
-    },
-  },
-  '2026-11-26': {
-    title: 'Thursday of the Thirty-Fourth Week in Ordinary Time',
-    rank: 'Feria',
-    prescribedColor: 'green',
-    gloria: false,
-    creed: false,
-    alleluia: true,
-    sacristyNote: 'Green feria vestments. In the United States, White may be worn if celebrating the Proper Mass of Thanksgiving Day.',
-    entranceAntiphon: 'The Lord said: I think thoughts of peace and not of affliction. You will call upon me, and I will answer you, and I will lead back your captives from every place. (Jer 29:11, 12, 14)',
-    collect: 'Stir up the will of your faithful, we pray, O Lord, that, striving more eagerly to bring your divine work to fruitful completion, they may receive in greater measure the healing remedies your kindness bestows.',
-    firstReading: {
-      label: 'First Reading',
-      citation: 'Revelation 18:1–2, 21–23; 19:1–3, 9a',
-      introRubric: 'A reading from the Book of Revelation',
-      paragraphs: [
-        'I, John, saw another angel coming down from heaven, having great authority, and the earth became illumined by his splendor. He cried out in a mighty voice: "Fallen, fallen is Babylon the great. She has become a haunt for demons."',
-        'A mighty angel picked up a stone like a huge millstone and threw it into the sea and said: "With such force will Babylon the great city be thrown down, and will never be found again. No melodies of harpists and musicians, flutists and trumpeters, will ever be heard in you again."',
-        'After this I heard what sounded like the loud voice of a great multitude in heaven, saying: "Alleluia! Salvation, glory, and might belong to our God, for true and just are his judgments." Then the angel said to me, "Write this: Blessed are those who have been called to the wedding feast of the Lamb."',
-      ],
-      closingDialogue: 'The word of the Lord. — Thanks be to God.',
-    },
-    psalm: {
-      citation: 'Psalm 100:1b–2, 3, 4, 5',
-      response: 'Blessed are they who are called to the wedding feast of the Lamb.',
-      stanzas: [
-        'Sing joyfully to the LORD, all you lands; serve the LORD with gladness; come before him with joyful song.',
-        'Know that the LORD is God; he made us, his we are; his people, the flock he tends.',
-        'Enter his gates with thanksgiving, his courts with praise; give thanks to him; bless his name.',
-        'For he is good: the LORD, whose kindness endures forever, and his faithfulness, to all generations.',
-      ],
-    },
-    gospelAcclamation: 'Stand erect and raise your heads because your redemption is at hand. (Lk 21:28)',
-    gospel: {
-      label: 'Holy Gospel',
-      citation: 'Luke 21:20–28',
-      introRubric: 'A reading from the holy Gospel according to Luke',
-      paragraphs: [
-        'Jesus said to his disciples: "When you see Jerusalem surrounded by armies, know that its desolation is at hand. Then those in Judea must flee to the mountains. Let those within the city escape from it, and let those in the countryside not enter the city, for these days are the time of punishment when all the Scriptures are fulfilled."',
-        '"Woe to pregnant women and to those who are nursing in those days, for a terrible calamity will come upon the earth and a wrathful judgment upon this people. They will fall by the edge of the sword and be taken as captives to all the Gentiles; and Jerusalem will be trampled underfoot by the Gentiles until the times of the Gentiles are fulfilled."',
-        '"There will be signs in the sun, the moon, and the stars, and on earth nations will be in dismay, perplexed by the roaring of the sea and the waves. People will die of fright in anticipation of what is coming upon the world, for the powers of the heavens will be shaken. And then they will see the Son of Man coming in a cloud with power and great glory. But when these signs begin to happen, stand erect and raise your heads because your redemption is at hand."',
-      ],
-      closingDialogue: 'The Gospel of the Lord. — Praise to you, Lord Jesus Christ.',
-    },
-    prayerOverOfferings: 'Accept, O Lord, the sacred offerings which at your bidding we dedicate to your name, and, in order that through these gifts we may become worthy of your love, grant us unfailing obedience to your commands.',
-    communionAntiphon: 'O praise the Lord, all you nations, for his merciful love towards us is great. (Ps 117:1–2)',
-    prayerAfterCommunion: 'We pray, almighty God, that those to whom you give the joy of participating in divine mysteries may never be parted from you.',
-  },
-  '2026-11-29': {
-    title: 'First Sunday of Advent',
-    rank: 'Sunday',
-    prescribedColor: 'violet',
-    gloria: false,
-    creed: true,
-    alleluia: true,
-    sacristyNote: 'Violet vestments mark the beginning of Advent and Liturgical Year A. The Gloria is omitted until Christmas Eve.',
-    entranceAntiphon: 'To you, I lift up my soul, O my God. In you, I have trusted; let me not be put to shame. Nor let my enemies exult over me; and let none who hope in you be put to shame. (Ps 25:1–3)',
-    collect: 'Grant your faithful, we pray, almighty God, the resolve to run forth to meet your Christ with righteous deeds at his coming, so that, gathered at his right hand, they may be worthy to possess the heavenly Kingdom.',
-    firstReading: {
-      label: 'First Reading',
-      citation: 'Isaiah 2:1–5',
-      introRubric: 'A reading from the Book of the Prophet Isaiah',
-      paragraphs: [
-        'This is what Isaiah, son of Amoz, saw concerning Judah and Jerusalem. In days to come, the mountain of the LORD\'s house shall be established as the highest mountain and raised above the hills. All nations shall stream toward it; many peoples shall come and say: "Come, let us climb the LORD\'s mountain, to the house of the God of Jacob, that he may instruct us in his ways, and we may walk in his paths."',
-        'For from Zion shall go forth instruction, and the word of the LORD from Jerusalem. He shall judge between the nations, and impose terms on many peoples. They shall beat their swords into plowshares and their spears into pruning hooks; one nation shall not raise the sword against another, nor shall they train for war again. O house of Jacob, come, let us walk in the light of the LORD!',
-      ],
-      closingDialogue: 'The word of the Lord. — Thanks be to God.',
-    },
-    psalm: {
-      citation: 'Psalm 122:1–2, 3–4, 4–5, 6–7, 8–9',
-      response: 'Let us go rejoicing to the house of the Lord.',
-      stanzas: [
-        'I rejoiced because they said to me, "We will go up to the house of the LORD." And now we have set foot within your gates, O Jerusalem.',
-        'To it the tribes go up, the tribes of the LORD. According to the decree for Israel, to give thanks to the name of the LORD.',
-        'Pray for the peace of Jerusalem! May those who love you prosper! May peace be within your walls, prosperity in your buildings.',
-      ],
-    },
-    secondReading: {
-      label: 'Second Reading',
-      citation: 'Romans 13:11–14',
-      introRubric: 'A reading from the Letter of Saint Paul to the Romans',
-      paragraphs: [
-        'Brothers and sisters: You know the time; it is the hour now for you to awake from sleep. For our salvation is nearer now than when we first believed; the night is advanced, the day is at hand. Let us then throw off the works of darkness and put on the armor of light; let us conduct ourselves properly as in the day, not in orgies and drunkenness, not in promiscuity and lust, not in rivalry and jealousy. But put on the Lord Jesus Christ, and make no provision for the desires of the flesh.',
-      ],
-      closingDialogue: 'The word of the Lord. — Thanks be to God.',
-    },
-    gospelAcclamation: 'Show us, Lord, your love; and grant us your salvation.',
-    gospel: {
-      label: 'Holy Gospel',
-      citation: 'Matthew 24:37–44',
-      introRubric: 'A reading from the holy Gospel according to Matthew',
-      paragraphs: [
-        'Jesus said to his disciples: "As it was in the days of Noah, so it will be at the coming of the Son of Man. In those days before the flood, they were eating and drinking, marrying and giving in marriage, up to the day that Noah entered the ark. They did not know until the flood came and carried them all away. So will it be also at the coming of the Son of Man."',
-        '"Two men will be out in the field; one will be taken, and one will be left. Two women will be grinding at the mill; one will be taken, and one will be left. Therefore, stay awake! For you do not know on which day your Lord will come. Be sure of this: if the master of the house had known the hour of night when the thief was coming, he would have stayed awake and not let his house be broken into. So too, you also must be prepared, for at an hour you do not expect, the Son of Man will come."',
-      ],
-      closingDialogue: 'The Gospel of the Lord. — Praise to you, Lord Jesus Christ.',
-    },
-  },
-};
+// Retained empty override hook (all dates now resolve deterministically via Eternal Lectionary)
+const CURATED_DATES: Record<string, Partial<LiturgicalDay>> = {};
 
 const FIXED_FEASTS: Record<string, FixedFeastSpec> = {
   '01-01': {
@@ -642,22 +502,33 @@ const FIXED_FEASTS: Record<string, FixedFeastSpec> = {
 
 const FIXED_MEMORIALS: Record<string, { title: string; rank: CelebrationRank; color: LiturgicalColor; note?: string }> = {
   '01-25': { title: 'The Conversion of Saint Paul, Apostle', rank: 'Feast', color: 'white' },
+  '01-26': { title: 'Saints Timothy and Titus, Bishops', rank: 'Memorial', color: 'white' },
   '02-02': { title: 'The Presentation of the Lord', rank: 'Feast', color: 'white' },
+  '02-22': { title: 'The Chair of Saint Peter, Apostle', rank: 'Feast', color: 'white' },
   '03-25': { title: 'The Annunciation of the Lord', rank: 'Solemnity', color: 'white' },
   '04-25': { title: 'Saint Mark, Evangelist', rank: 'Feast', color: 'red' },
+  '05-01': { title: 'Saint Joseph the Worker', rank: 'Optional Memorial', color: 'white' },
   '05-03': { title: 'Saints Philip and James, Apostles', rank: 'Feast', color: 'red' },
+  '05-14': { title: 'Saint Matthias, Apostle', rank: 'Feast', color: 'red' },
+  '05-31': { title: 'The Visitation of the Blessed Virgin Mary', rank: 'Feast', color: 'white' },
+  '06-11': { title: 'Saint Barnabas, Apostle', rank: 'Memorial', color: 'red' },
   '06-24': { title: 'The Nativity of Saint John the Baptist', rank: 'Solemnity', color: 'white' },
   '07-03': { title: 'Saint Thomas, Apostle', rank: 'Feast', color: 'red' },
   '07-22': { title: 'Saint Mary Magdalene', rank: 'Feast', color: 'white' },
   '07-25': { title: 'Saint James, Apostle', rank: 'Feast', color: 'red' },
+  '07-26': { title: 'Saints Joachim and Anne, Parents of the Blessed Virgin Mary', rank: 'Memorial', color: 'white' },
+  '07-29': { title: 'Saints Martha, Mary, and Lazarus', rank: 'Memorial', color: 'white' },
   '08-06': { title: 'The Transfiguration of the Lord', rank: 'Feast', color: 'white' },
   '08-10': { title: 'Saint Lawrence, Deacon and Martyr', rank: 'Feast', color: 'red' },
   '08-15': { title: 'The Assumption of the Blessed Virgin Mary', rank: 'Solemnity', color: 'white' },
   '08-24': { title: 'Saint Bartholomew, Apostle', rank: 'Feast', color: 'red' },
+  '08-29': { title: 'The Passion of Saint John the Baptist', rank: 'Memorial', color: 'red' },
   '09-08': { title: 'The Nativity of the Blessed Virgin Mary', rank: 'Feast', color: 'white' },
   '09-14': { title: 'The Exaltation of the Holy Cross', rank: 'Feast', color: 'red' },
+  '09-15': { title: 'Our Lady of Sorrows', rank: 'Memorial', color: 'white' },
   '09-21': { title: 'Saint Matthew, Apostle and Evangelist', rank: 'Feast', color: 'red' },
   '09-29': { title: 'Saints Michael, Gabriel, and Raphael, Archangels', rank: 'Feast', color: 'white' },
+  '10-02': { title: 'The Holy Guardian Angels', rank: 'Memorial', color: 'white' },
   '10-18': { title: 'Saint Luke, Evangelist', rank: 'Feast', color: 'red' },
   '10-28': { title: 'Saints Simon and Jude, Apostles', rank: 'Feast', color: 'red' },
   '11-09': { title: 'The Dedication of the Lateran Basilica', rank: 'Feast', color: 'white' },
@@ -665,6 +536,7 @@ const FIXED_MEMORIALS: Record<string, { title: string; rank: CelebrationRank; co
   '11-11': { title: 'Saint Martin of Tours, Bishop', rank: 'Memorial', color: 'white' },
   '11-12': { title: 'Saint Josaphat, Bishop and Martyr', rank: 'Memorial', color: 'red' },
   '11-17': { title: 'Saint Elizabeth of Hungary, Religious', rank: 'Memorial', color: 'white' },
+  '11-18': { title: 'The Dedication of the Basilicas of Saints Peter and Paul', rank: 'Optional Memorial', color: 'white' },
   '11-21': { title: 'The Presentation of the Blessed Virgin Mary', rank: 'Memorial', color: 'white' },
   '11-23': { title: 'Saint Clement I, Pope and Martyr', rank: 'Optional Memorial', color: 'red' },
   '11-24': { title: 'Saints Andrew Dũng-Lạc and Companions, Martyrs', rank: 'Memorial', color: 'red' },
@@ -911,6 +783,41 @@ function getSeasonalPropers(
   };
 }
 
+function getTransferredSolemnityDate(
+  monthIndex: number,
+  dayOfMonth: number,
+  year: number,
+  palmSunday: Date,
+  easter: Date
+): Date | null {
+  const base = new Date(year, monthIndex, dayOfMonth);
+  const dow = base.getDay();
+
+  // Immaculate Conception (Dec 8): transferred to Dec 9 if Sunday of Advent
+  if (monthIndex === 11 && dayOfMonth === 8) {
+    return dow === 0 ? new Date(year, 11, 9) : base;
+  }
+
+  // St. Joseph (Mar 19): if Holy Week, transferred to Saturday before Palm Sunday; if Sunday of Lent, transferred to Monday Mar 20
+  if (monthIndex === 2 && dayOfMonth === 19) {
+    if (base >= palmSunday) {
+      return addDays(palmSunday, -1);
+    }
+    return dow === 0 ? new Date(year, 2, 20) : base;
+  }
+
+  // Annunciation (Mar 25): if Holy Week or Easter Octave, transferred to Monday after 2nd Sunday of Easter; if Sunday of Lent, transferred to Monday Mar 26
+  if (monthIndex === 2 && dayOfMonth === 25) {
+    const easterOctaveEnd = addDays(easter, 7);
+    if (base >= palmSunday && base <= easterOctaveEnd) {
+      return addDays(easter, 8);
+    }
+    return dow === 0 ? new Date(year, 2, 26) : base;
+  }
+
+  return null;
+}
+
 export function getLiturgicalDay(date: Date): LiturgicalDay {
   const year = date.getFullYear();
   const month = date.getMonth() + 1;
@@ -925,16 +832,36 @@ export function getLiturgicalDay(date: Date): LiturgicalDay {
   const holyThursday = addDays(easter, -3);
   const goodFriday = addDays(easter, -2);
   const holySaturday = addDays(easter, -1);
+  const ascensionSunday = addDays(easter, 42);
   const pentecost = addDays(easter, 49);
+  const maryMotherOfChurch = addDays(easter, 50);
   const trinitySunday = addDays(easter, 56);
   const corpusChristi = addDays(easter, 63);
+  const sacredHeart = addDays(easter, 68);
+  const immaculateHeart = addDays(easter, 69);
   const advent1 = getFirstSundayOfAdvent(year);
   const prevAdvent1 = getFirstSundayOfAdvent(year - 1);
   const christmas = new Date(year, 11, 25);
   const epiphany = new Date(year, 0, 6);
-  // Baptism of the Lord: Sunday after Jan 6 (or Jan 7 if Jan 6 is Sun)
+  // Baptism of the Lord: Sunday after Jan 6 (or Mon Jan 7 if Jan 6 is Sunday)
   const jan6Dow = epiphany.getDay();
   const baptismOfLord = jan6Dow === 0 ? new Date(year, 0, 7) : addDays(epiphany, 7 - jan6Dow);
+  const otWeek1Sunday = jan6Dow === 0 ? addDays(baptismOfLord, -1) : baptismOfLord;
+
+  // Holy Family Sunday between Dec 26..31, or Dec 30 if Christmas falls on Sunday
+  const christmasDow = christmas.getDay();
+  const holyFamily =
+    christmasDow === 0 ? new Date(year, 11, 30) : addDays(christmas, 7 - christmasDow);
+
+  // Check transferred Solemnities
+  const immacConcepDate = getTransferredSolemnityDate(11, 8, year, palmSunday, easter)!;
+  const stJosephDate = getTransferredSolemnityDate(2, 19, year, palmSunday, easter)!;
+  const annunciationDate = getTransferredSolemnityDate(2, 25, year, palmSunday, easter)!;
+
+  let transferredSolemnityMmdd: string | undefined;
+  if (diffDays(date, immacConcepDate) === 0) transferredSolemnityMmdd = '12-08';
+  else if (diffDays(date, stJosephDate) === 0) transferredSolemnityMmdd = '03-19';
+  else if (diffDays(date, annunciationDate) === 0) transferredSolemnityMmdd = '03-25';
 
   let season: LiturgicalSeason = 'Ordinary Time';
   let weekLabel = '';
@@ -943,6 +870,9 @@ export function getLiturgicalDay(date: Date): LiturgicalDay {
   let prescribedColor: LiturgicalColor = 'green';
   let sacristyNote = 'Ordinary Time green vestments.';
   let isAdventOrAfter = false;
+  let seasonWeekNumber = 1;
+  let sundaySlot: string | undefined;
+  let movableKey: string | undefined;
 
   const daysFromEaster = diffDays(date, easter);
   const daysFromAdvent1 = diffDays(date, advent1);
@@ -951,17 +881,22 @@ export function getLiturgicalDay(date: Date): LiturgicalDay {
     season = 'Advent';
     isAdventOrAfter = true;
     const advWeek = Math.floor(daysFromAdvent1 / 7) + 1;
+    seasonWeekNumber = advWeek;
     weekLabel = `Week ${getRomanNumeral(advWeek)} of Advent`;
-    if (dow === 0 && advWeek === 3) {
-      title = 'Third Sunday of Advent (Gaudete Sunday)';
-      rank = 'Sunday';
-      prescribedColor = 'rose';
-      sacristyNote = 'Rose vestments may be worn on Gaudete Sunday (or Violet). Gloria remains omitted.';
-    } else if (dow === 0) {
-      title = `${['First', 'Second', 'Third', 'Fourth'][advWeek - 1] || advWeek} Sunday of Advent`;
-      rank = 'Sunday';
-      prescribedColor = 'violet';
-      sacristyNote = 'Violet Advent vestments. The Gloria is omitted until Christmas.';
+    if (dow === 0) {
+      sundaySlot = `advent_${advWeek}`;
+      if (advWeek === 3) {
+        title = 'Third Sunday of Advent (Gaudete Sunday)';
+        rank = 'Sunday';
+        prescribedColor = 'rose';
+        sacristyNote =
+          'Rose vestments may be worn on Gaudete Sunday (or Violet). Gloria remains omitted.';
+      } else {
+        title = `${['First', 'Second', 'Third', 'Fourth'][advWeek - 1] || advWeek} Sunday of Advent`;
+        rank = 'Sunday';
+        prescribedColor = 'violet';
+        sacristyNote = 'Violet Advent vestments. The Gloria is omitted until Christmas.';
+      }
     } else {
       title = `${WEEKDAY_NAMES[dow]} of the ${['First', 'Second', 'Third', 'Fourth'][advWeek - 1]} Week of Advent`;
       prescribedColor = 'violet';
@@ -975,15 +910,24 @@ export function getLiturgicalDay(date: Date): LiturgicalDay {
     if (mmdd === '12-25') {
       title = 'The Nativity of the Lord (Christmas)';
       rank = 'Solemnity';
+    } else if (diffDays(date, holyFamily) === 0) {
+      title = 'The Holy Family of Jesus, Mary, and Joseph';
+      rank = 'Feast';
+      sundaySlot = 'christmas_1';
     } else if (diffDays(date, baptismOfLord) === 0) {
       title = 'The Baptism of the Lord';
       rank = 'Feast';
+      sundaySlot = 'baptism_lord';
     } else if (mmdd === '01-01') {
       title = 'Mary, the Holy Mother of God';
       rank = 'Solemnity';
     } else if (mmdd === '01-06') {
       title = 'The Epiphany of the Lord';
       rank = 'Solemnity';
+    } else if (dow === 0 && month === 1 && day >= 2 && day <= 5) {
+      title = 'Second Sunday after the Nativity of the Lord';
+      rank = 'Sunday';
+      sundaySlot = 'christmas_2';
     } else {
       title = `${WEEKDAY_NAMES[dow]} in the Christmas Season`;
       rank = dow === 0 ? 'Sunday' : 'Feria';
@@ -997,25 +941,33 @@ export function getLiturgicalDay(date: Date): LiturgicalDay {
       rank = 'Feria';
       weekLabel = 'Beginning of Lent';
       prescribedColor = 'violet';
-      sacristyNote = 'Violet vestments. Ashes are blessed and distributed after the Homily; Gloria and Alleluia are omitted.';
+      movableKey = 'ash_wednesday';
+      sacristyNote =
+        'Violet vestments. Ashes are blessed and distributed after the Homily; Gloria and Alleluia are omitted.';
     } else if (daysFromAsh < 4) {
       title = `${WEEKDAY_NAMES[dow]} after Ash Wednesday`;
       weekLabel = 'After Ash Wednesday';
       prescribedColor = 'violet';
+      movableKey = `ash_${['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][dow]}`;
       sacristyNote = 'Violet Lenten vestments. Gloria and Alleluia are omitted.';
     } else {
       const lentWeek = Math.floor((daysFromAsh - 4) / 7) + 1;
+      seasonWeekNumber = lentWeek;
       weekLabel = `Week ${getRomanNumeral(lentWeek)} of Lent`;
-      if (dow === 0 && lentWeek === 4) {
-        title = 'Fourth Sunday of Lent (Laetare Sunday)';
-        rank = 'Sunday';
-        prescribedColor = 'rose';
-        sacristyNote = 'Rose vestments may be worn on Laetare Sunday (or Violet). Floral decorations permitted today.';
-      } else if (dow === 0) {
-        title = `${['First', 'Second', 'Third', 'Fourth', 'Fifth'][lentWeek - 1]} Sunday of Lent`;
-        rank = 'Sunday';
-        prescribedColor = 'violet';
-        sacristyNote = 'Violet Lenten vestments. Gloria and Alleluia are omitted.';
+      if (dow === 0) {
+        sundaySlot = `lent_${lentWeek}`;
+        if (lentWeek === 4) {
+          title = 'Fourth Sunday of Lent (Laetare Sunday)';
+          rank = 'Sunday';
+          prescribedColor = 'rose';
+          sacristyNote =
+            'Rose vestments may be worn on Laetare Sunday (or Violet). Floral decorations permitted today.';
+        } else {
+          title = `${['First', 'Second', 'Third', 'Fourth', 'Fifth'][lentWeek - 1]} Sunday of Lent`;
+          rank = 'Sunday';
+          prescribedColor = 'violet';
+          sacristyNote = 'Violet Lenten vestments. Gloria and Alleluia are omitted.';
+        }
       } else {
         title = `${WEEKDAY_NAMES[dow]} of the ${['First', 'Second', 'Third', 'Fourth', 'Fifth'][lentWeek - 1]} Week of Lent`;
         prescribedColor = 'violet';
@@ -1029,25 +981,33 @@ export function getLiturgicalDay(date: Date): LiturgicalDay {
       title = 'Palm Sunday of the Passion of the Lord';
       rank = 'Sunday';
       prescribedColor = 'red';
+      sundaySlot = 'palm_sunday';
       sacristyNote = 'Red vestments for Palm Sunday and the reading of the Lord’s Passion.';
     } else if (diffDays(date, holyThursday) === 0) {
       title = 'Thursday of the Lord’s Supper (Holy Thursday)';
       rank = 'Solemnity';
       prescribedColor = 'white';
-      sacristyNote = 'White vestments for the Evening Mass of the Lord’s Supper. The Gloria is sung while bells are rung.';
+      movableKey = 'holy_thursday';
+      sacristyNote =
+        'White vestments for the Evening Mass of the Lord’s Supper. The Gloria is sung while bells are rung.';
     } else if (diffDays(date, goodFriday) === 0) {
       title = 'Friday of the Passion of the Lord (Good Friday)';
       rank = 'Solemnity';
       prescribedColor = 'red';
-      sacristyNote = 'Red vestments for the Celebration of the Passion of the Lord. No Mass is consecrated today.';
+      movableKey = 'good_friday';
+      sacristyNote =
+        'Red vestments for the Celebration of the Passion of the Lord. No Mass is consecrated today.';
     } else if (diffDays(date, holySaturday) === 0) {
       title = 'Holy Saturday · The Easter Vigil';
       rank = 'Solemnity';
       prescribedColor = 'white';
+      movableKey = 'easter_vigil';
       sacristyNote = 'White or gold vestments for the Easter Vigil at nightfall.';
     } else {
       title = `${WEEKDAY_NAMES[dow]} of Holy Week`;
       prescribedColor = 'violet';
+      movableKey =
+        dow === 1 ? 'holy_monday' : dow === 2 ? 'holy_tuesday' : 'holy_wednesday';
       sacristyNote = 'Violet vestments of Holy Week.';
     }
   } else if (date >= easter && date <= pentecost) {
@@ -1057,74 +1017,162 @@ export function getLiturgicalDay(date: Date): LiturgicalDay {
       title = 'Easter Sunday of the Resurrection of the Lord';
       rank = 'Solemnity';
       weekLabel = 'Easter Octave';
+      sundaySlot = 'easter_sunday';
       sacristyNote = 'White or gold festive vestments. Double Alleluia at the dismissal.';
     } else if (daysFromEaster < 7) {
       title = `${WEEKDAY_NAMES[dow]} within the Octave of Easter`;
       rank = 'Solemnity';
       weekLabel = 'Easter Octave';
+      movableKey = `easter_octave_${dow}`;
       sacristyNote = 'White vestments throughout the Octave of Easter; Gloria is sung daily.';
+    } else if (diffDays(date, ascensionSunday) === 0) {
+      title = 'The Ascension of the Lord';
+      rank = 'Solemnity';
+      weekLabel = 'Week VII of Easter';
+      sundaySlot = 'ascension';
+      sacristyNote = 'White or gold festive vestments for the Solemnity of the Ascension.';
     } else if (diffDays(date, pentecost) === 0) {
       title = 'Pentecost Sunday';
       rank = 'Solemnity';
       prescribedColor = 'red';
       weekLabel = 'Week VII of Easter';
+      sundaySlot = 'pentecost';
       sacristyNote = 'Red vestments signifying the tongues of fire of the Holy Spirit.';
     } else {
       const easterWeek = Math.floor(daysFromEaster / 7) + 1;
+      seasonWeekNumber = easterWeek;
       weekLabel = `Week ${getRomanNumeral(easterWeek)} of Easter`;
       if (dow === 0) {
         title = `${['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh'][easterWeek - 1]} Sunday of Easter`;
         rank = 'Sunday';
+        sundaySlot = `easter_${easterWeek}`;
       } else {
         title = `${WEEKDAY_NAMES[dow]} of the ${['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh'][easterWeek - 1]} Week of Easter`;
       }
-      sacristyNote = 'White Eastertide vestments.';
+      sacristyNote =
+        daysFromEaster === 39
+          ? 'White Eastertide vestments. (Traditional Ascension Thursday in dioceses retaining Thursday observance.)'
+          : 'White Eastertide vestments.';
     }
   } else {
     season = 'Ordinary Time';
     prescribedColor = 'green';
-    // Calculate Ordinary Time week
     if (date < ashWednesday) {
-      const weeksSinceBaptism = Math.floor(diffDays(date, baptismOfLord) / 7) + 1;
-      const otWeek = Math.max(1, weeksSinceBaptism);
+      const otWeek = Math.min(9, Math.max(1, Math.floor(diffDays(date, otWeek1Sunday) / 7) + 1));
+      seasonWeekNumber = otWeek;
       weekLabel = `Week ${getRomanNumeral(otWeek)} · Ordinary Time`;
-      title = dow === 0 ? `${otWeek}th Sunday in Ordinary Time` : `${WEEKDAY_NAMES[dow]} of Week ${otWeek} in Ordinary Time`;
+      if (dow === 0) {
+        sundaySlot = `ordinary_${otWeek}`;
+        title = `${['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth'][otWeek - 1] ?? `Week ${otWeek}`} Sunday in Ordinary Time`;
+      } else {
+        title = `${WEEKDAY_NAMES[dow]} of Week ${otWeek} in Ordinary Time`;
+      }
     } else {
-      // Count backwards from Advent 1 (Week 34 is the week before Advent 1)
       const daysUntilAdvent = diffDays(advent1, date);
       const weeksUntilAdvent = Math.ceil(daysUntilAdvent / 7);
-      const otWeek = Math.min(34, Math.max(6, 35 - weeksUntilAdvent));
+      const otWeek = Math.min(34, Math.max(5, 35 - weeksUntilAdvent));
+      seasonWeekNumber = otWeek;
       weekLabel = `Week ${getRomanNumeral(otWeek)} · Ordinary Time`;
-      if (diffDays(date, trinitySunday) === 0) {
+      if (diffDays(date, maryMotherOfChurch) === 0) {
+        title = 'The Blessed Virgin Mary, Mother of the Church';
+        rank = 'Memorial';
+        prescribedColor = 'white';
+        movableKey = 'mary_mother_of_church';
+        sacristyNote = 'White vestments for the Memorial of Mary, Mother of the Church (Monday after Pentecost).';
+      } else if (diffDays(date, trinitySunday) === 0) {
         title = 'The Most Holy Trinity';
         rank = 'Solemnity';
         prescribedColor = 'white';
+        sundaySlot = 'trinity_sunday';
         sacristyNote = 'White vestments for Trinity Sunday.';
       } else if (diffDays(date, corpusChristi) === 0) {
         title = 'The Most Holy Body and Blood of Christ (Corpus Christi)';
         rank = 'Solemnity';
         prescribedColor = 'white';
+        sundaySlot = 'corpus_christi';
         sacristyNote = 'White or gold vestments for Corpus Christi.';
+      } else if (diffDays(date, sacredHeart) === 0) {
+        title = 'The Most Sacred Heart of Jesus';
+        rank = 'Solemnity';
+        prescribedColor = 'white';
+        sundaySlot = 'sacred_heart';
+        sacristyNote = 'White vestments for the Solemnity of the Most Sacred Heart of Jesus.';
+      } else if (diffDays(date, immaculateHeart) === 0) {
+        title = 'The Immaculate Heart of the Blessed Virgin Mary';
+        rank = 'Memorial';
+        prescribedColor = 'white';
+        movableKey = 'immaculate_heart';
+        sacristyNote = 'White vestments for the Memorial of the Immaculate Heart of Mary.';
       } else if (otWeek === 34 && dow === 0) {
         title = 'Our Lord Jesus Christ, King of the Universe';
         rank = 'Solemnity';
         prescribedColor = 'white';
+        sundaySlot = 'christ_king';
         sacristyNote = 'White or gold festive vestments for Christ the King.';
+      } else if (dow === 0) {
+        sundaySlot = `ordinary_${otWeek}`;
+        title = `Sunday of Week ${otWeek} in Ordinary Time`;
       } else {
-        title = dow === 0 ? `Sunday of Week ${otWeek} in Ordinary Time` : `${WEEKDAY_NAMES[dow]} of Week ${otWeek} in Ordinary Time`;
+        title = `${WEEKDAY_NAMES[dow]} of Week ${otWeek} in Ordinary Time`;
       }
     }
   }
 
-  const cycleLabel = getSundayCycle(year, isAdventOrAfter || date >= prevAdvent1 && date < new Date(year, 0, 1));
-  const seasonalPropers = getSeasonalPropers(season, dow === 0 || rank === 'Solemnity', dow);
+  const liturgicalYearOffset = isAdventOrAfter || (date >= prevAdvent1 && date < new Date(year, 0, 1));
+  const sundayLetter = getSundayLetter(year, liturgicalYearOffset);
+  const cycleLabel = `Year ${sundayLetter}`;
+  const weekdayCycle: '1' | '2' = getWeekdayCycle(date) === 'Cycle I' ? '1' : '2';
 
-  // Apply fixed Solemnity / Feast / Memorial rules when appropriate
-  const fixedFeast = FIXED_FEASTS[mmdd];
-  const memorial = FIXED_MEMORIALS[mmdd];
+  // Check if a fixed Solemnity/Feast/Memorial applies on this date (accounting for Solemnity transfers)
+  const effectiveFixedMmdd =
+    transferredSolemnityMmdd ??
+    (mmdd === '12-08' || mmdd === '03-19' || mmdd === '03-25' ? '' : mmdd);
+  const fixedFeast = effectiveFixedMmdd ? FIXED_FEASTS[effectiveFixedMmdd] : undefined;
+  const memorial = effectiveFixedMmdd ? FIXED_MEMORIALS[effectiveFixedMmdd] : undefined;
 
-  let gloria = rank === 'Solemnity' || rank === 'Feast' || (dow === 0 && season !== 'Advent' && season !== 'Lent' && season !== 'Holy Week');
-  let creed = rank === 'Solemnity' || dow === 0;
+  const isSolemnityActive =
+    Boolean(transferredSolemnityMmdd) ||
+    (Boolean(fixedFeast) &&
+      fixedFeast!.rank === 'Solemnity' &&
+      !(season === 'Advent' && dow === 0) &&
+      !(season === 'Lent' && dow === 0) &&
+      season !== 'Holy Week');
+
+  const isFeastActive =
+    Boolean(memorial && memorial.rank === 'Feast' && dow !== 0 && season !== 'Holy Week' && !(season === 'Lent' && dow === 0)) ||
+    Boolean(fixedFeast && fixedFeast.rank === 'Feast' && dow !== 0 && season !== 'Holy Week');
+
+  // If Dec 8 / Mar 19 / Mar 25 fell on a suppressed day and was transferred away, clear sundaySlot only if Solemnity applies today
+  const eternalFixedOverride = isSolemnityActive || isFeastActive ? effectiveFixedMmdd : undefined;
+  const effectiveSundaySlot = isSolemnityActive ? undefined : sundaySlot;
+  const effectiveMovableKey = isSolemnityActive ? undefined : movableKey;
+
+  const baseSeasonalPropers = getSeasonalPropers(season, dow === 0 || rank === 'Solemnity', dow);
+  const eternalPropers = resolveEternalPropers({
+    mmdd,
+    season,
+    sundayYear: sundayLetter,
+    weekdayCycle,
+    weekNumber: seasonWeekNumber,
+    dow,
+    isSunday: dow === 0,
+    sundaySlot: effectiveSundaySlot,
+    movableKey: effectiveMovableKey,
+    fixedOverrideMmdd: eternalFixedOverride,
+  });
+
+  const seasonalPropers = eternalPropers
+    ? {
+        ...baseSeasonalPropers,
+        ...eternalPropers,
+      }
+    : baseSeasonalPropers;
+
+  const gloria =
+    rank === 'Solemnity' ||
+    rank === 'Feast' ||
+    (dow === 0 && season !== 'Advent' && season !== 'Lent' && season !== 'Holy Week');
+  const creed = rank === 'Solemnity' || dow === 0;
   const alleluia = season !== 'Lent' && season !== 'Holy Week';
 
   let result: LiturgicalDay = {
@@ -1142,7 +1190,25 @@ export function getLiturgicalDay(date: Date): LiturgicalDay {
     ...seasonalPropers,
   };
 
-  if (fixedFeast && (fixedFeast.rank === 'Solemnity' || (dow !== 0 && season !== 'Lent' && season !== 'Holy Week'))) {
+  // All Souls' Day (11-02) takes precedence even on Sunday in Ordinary Time
+  const allowFixedFeast =
+    fixedFeast &&
+    (isSolemnityActive ||
+      effectiveFixedMmdd === '11-02' ||
+      (fixedFeast.rank !== 'Solemnity' && dow !== 0 && season !== 'Lent' && season !== 'Holy Week'));
+
+  if (allowFixedFeast && fixedFeast) {
+    const fixedScripture = resolveEternalPropers({
+      mmdd: effectiveFixedMmdd,
+      season,
+      sundayYear: sundayLetter,
+      weekdayCycle,
+      weekNumber: seasonWeekNumber,
+      dow,
+      isSunday: dow === 0,
+      fixedOverrideMmdd: effectiveFixedMmdd,
+    });
+
     result = {
       ...result,
       title: fixedFeast.title,
@@ -1153,16 +1219,16 @@ export function getLiturgicalDay(date: Date): LiturgicalDay {
       creed: fixedFeast.rank === 'Solemnity',
       entranceAntiphon: fixedFeast.entranceAntiphon,
       collect: fixedFeast.collect,
-      firstReading: fixedFeast.firstReading,
-      psalm: fixedFeast.psalm,
-      secondReading: fixedFeast.secondReading,
-      gospelAcclamation: fixedFeast.gospelAcclamation,
-      gospel: fixedFeast.gospel,
+      firstReading: fixedScripture?.firstReading ?? fixedFeast.firstReading,
+      psalm: fixedScripture?.psalm ?? fixedFeast.psalm,
+      secondReading: fixedScripture?.secondReading ?? fixedFeast.secondReading,
+      gospelAcclamation: fixedScripture?.gospelAcclamation ?? fixedFeast.gospelAcclamation,
+      gospel: fixedScripture?.gospel ?? fixedFeast.gospel,
       prayerOverOfferings: fixedFeast.prayerOverOfferings,
       communionAntiphon: fixedFeast.communionAntiphon,
       prayerAfterCommunion: fixedFeast.prayerAfterCommunion,
     };
-  } else if (memorial && dow !== 0 && season !== 'Holy Week') {
+  } else if (memorial && dow !== 0 && season !== 'Holy Week' && !movableKey) {
     const isLentMem = season === 'Lent' && memorial.rank !== 'Feast';
     result = {
       ...result,
@@ -1170,6 +1236,7 @@ export function getLiturgicalDay(date: Date): LiturgicalDay {
       rank: isLentMem ? 'Optional Memorial' : memorial.rank,
       prescribedColor: isLentMem ? 'violet' : memorial.color,
       gloria: memorial.rank === 'Feast',
+      creed: memorial.rank === 'Solemnity',
       sacristyNote: isLentMem
         ? `Violet vestments required in Lent; ${memorial.title} may be commemorated in the Collect.`
         : `${memorial.color === 'red' ? 'Red' : 'White'} vestments for the ${memorial.rank.toLowerCase()} of ${memorial.title}.`,
@@ -1342,4 +1409,3 @@ export function getSeasonOutlook(
     upcomingDays,
   };
 }
-

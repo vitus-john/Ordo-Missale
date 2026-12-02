@@ -587,41 +587,109 @@ export function getDailyReflectionForDay(day: LiturgicalDay): DailyHomilyReflect
     };
   }
 
-  // Fallback / Ordinary Time Luke 12:22-31 & commemorated memorials
+  const seasonalThemes: Record<
+    string,
+    {
+      title: string;
+      focus: string;
+      quoteText: string;
+      quoteAuthor: string;
+      takeaway: string;
+    }
+  > = {
+    Advent: {
+      title: 'Watchful Hope in the Lord’s Coming',
+      focus:
+        'Advent teaches the Church to prepare a straight path for Christ through repentance, prophetic hope, and quiet charity.',
+      quoteText:
+        '“Let us prepare our hearts as a dwelling place for the Lord, who comes with mercy and truth.”',
+      quoteAuthor: 'St. Leo the Great',
+      takeaway:
+        'Take five quiet minutes today to re-read the Gospel passage and ask where Christ is inviting deeper readiness in your home.',
+    },
+    Christmas: {
+      title: 'Beholding the Light Made Flesh',
+      focus:
+        'Christmastide invites us to ponder the humility of the Incarnation and carry Christ’s peace into ordinary family life.',
+      quoteText:
+        '“Today true peace has come down from heaven to earth; let every heart welcome the newborn King.”',
+      quoteAuthor: 'St. Augustine of Hippo',
+      takeaway:
+        'Share one simple act of Christmas peace or hospitality today in honor of the Word made flesh.',
+    },
+    Lent: {
+      title: 'Conversion of Heart Along the Lenten Way',
+      focus:
+        'Through prayer, fasting, and almsgiving, the Lord purifies our desires and draws us closer to the Paschal Mystery.',
+      quoteText:
+        '“Let us return to the Lord with our whole heart, trusting more in His mercy than in our own strength.”',
+      quoteAuthor: 'St. John Chrysostom',
+      takeaway:
+        'Choose one quiet sacrifice or act of reconciliation today in response to the Word proclaimed at Mass.',
+    },
+    'Holy Week': {
+      title: 'Following Christ Through the Cross to Glory',
+      focus:
+        'Holy Week draws us from fleeting applause to the faithful love of Jesus who gives His life for our salvation.',
+      quoteText:
+        '“The Cross of Christ is the key that opens paradise and reveals the measure of God’s love.”',
+      quoteAuthor: 'St. Rose of Lima',
+      takeaway:
+        'Spend unhurried time meditating before the Crucifix today with the Gospel reading of the Passion or Holy Week.',
+    },
+    Easter: {
+      title: 'Walking in the Newness of Easter Joy',
+      focus:
+        'The Risen Lord strengthens the Church through His Spirit so every believer becomes a joyful witness to eternal life.',
+      quoteText:
+        '“Christ has risen from the dead, trampling down death by death and bestowing life upon those in the tombs.”',
+      quoteAuthor: 'Paschal Troparion',
+      takeaway:
+        'Offer a prayer of thanksgiving for the grace of your Baptism and share a word of Easter encouragement today.',
+    },
+    'Ordinary Time': {
+      title: 'Discipleship in the Rhythm of Ordinary Grace',
+      focus:
+        'In Ordinary Time, Christ forms our daily habits through patient fidelity, attentive listening to Scripture, and humble charity.',
+      quoteText:
+        '“Do not lose peace in ordinary duties; holiness grows wherever daily love is offered to God.”',
+      quoteAuthor: 'St. Francis de Sales',
+      takeaway:
+        'Pause before one routine responsibility today and offer it deliberately in union with Christ’s Gospel.',
+    },
+  };
+
+  const seasonal = seasonalThemes[day.season] ?? seasonalThemes['Ordinary Time'];
+
   return {
     themeTitle:
-      day.rank === 'Memorial' || day.rank === 'Feast'
-        ? `Seeking the Kingdom: ${day.title}`
-        : 'Seek First His Kingdom Without Anxiety',
-    centralFocus:
-      'Christian peace flourishes when we replace anxious grasping with grateful trust in the Father’s providence.',
+      day.rank === 'Memorial' || day.rank === 'Feast' || day.rank === 'Solemnity'
+        ? `${day.title}`
+        : seasonal.title,
+    centralFocus: seasonal.focus,
     scriptureBridge: bridge,
-    meditation: `Celebrating ${day.title}, ${firstRef} calls believers to anchor their minds in what is true, honorable, and peaceful, casting every anxiety before God in thanksgiving. ${psalmRef} reminds us that the Lord’s word refreshes the soul and enlightens the eye. In ${gospelRef}, Jesus points to the birds of the air and asks us to seek God’s Kingdom first, trusting that our heavenly Father knows every need.`,
+    meditation: `For ${day.title} (${day.weekLabel}, ${day.cycleLabel}), the Lectionary pairs ${firstRef} with ${psalmRef}${secondRef ? ` and ${secondRef}` : ''}, leading us directly into ${gospelRef}. Together these Scriptures invite the faithful to listen attentively to God’s Word, pray the psalm’s refrain from the heart, and respond with concrete fidelity throughout the day.`,
     homilyPoints: [
       {
-        heading: 'Have No Anxiety; Give Thanks',
-        insight:
-          'Prayer joined to gratitude guards the heart in Christ’s peace before circumstances even change.',
+        heading: 'Scriptural Witness in the First Reading',
+        insight: `Proclaimed from ${firstRef}, today’s first reading sets the salvation-history foundation for the liturgy.`,
         citation: firstRef,
       },
       {
-        heading: 'Words That Refresh the Soul',
-        insight:
-          'Daily Scripture meditation steadies our perspective amid busy parish and family schedules.',
+        heading: 'Praying the Responsorial Psalm',
+        insight: `Through ${psalmRef} (“${day.psalm.response}”), the Church answers God’s Word with praise, trust, and supplication.`,
         citation: psalmRef,
       },
       {
-        heading: 'Seek His Kingdom First',
-        insight:
-          'Putting God’s Kingdom at the center orders every lesser worry into its proper place.',
+        heading: 'Listening to Christ in the Gospel',
+        insight: `In ${gospelRef}, our Lord summons His disciples to living faith, discernment, and active charity.`,
         citation: gospelRef,
       },
     ],
-    pastoralTakeaway:
-      'Invite parishioners to begin each morning this week by naming one worry and placing it deliberately into the Father’s providence.',
+    pastoralTakeaway: seasonal.takeaway,
     patristicQuote: {
-      text: '“Do not be anxious about tomorrow; the God who feeds the sparrows watches tenderly over His children.”',
-      author: 'St. Francis de Sales',
+      text: seasonal.quoteText,
+      author: seasonal.quoteAuthor,
     },
   };
 }
