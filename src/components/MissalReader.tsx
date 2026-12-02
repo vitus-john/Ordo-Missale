@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { BookOpen, Eye, EyeOff, Highlighter, Minus, Plus, ScrollText, Sun, Sunset } from 'lucide-react';
 import { BreviaryHourData, getLaudsForDay, getVespersForDay } from '../data/breviary';
 import { LiturgicalDay, parseIsoDate } from '../data/liturgicalCalendar';
 import { MASS_PARTS, ORDER_OF_MASS } from '../data/orderOfMass';
 import { LiturgicalColor, VESTING_PRAYERS, VESTMENTS } from '../data/vestments';
+import { resolveLiturgicalDayReadings } from '../lib/lectionaryResolver';
 import {
   BibleHighlight,
   DailyIntention,
@@ -73,6 +74,23 @@ export const MissalReader: React.FC<MissalReaderProps> = ({
   onRemoveHighlight,
   onOpenSacristy,
 }) => {
+  const [resolvedDay, setResolvedDay] = useState<LiturgicalDay>(day);
+
+  useEffect(() => {
+    let cancelled = false;
+    setResolvedDay(day);
+    resolveLiturgicalDayReadings(day).then((hydrated) => {
+      if (!cancelled) {
+        setResolvedDay(hydrated);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [day]);
+
+  const activeDay = resolvedDay.isoDate === day.isoDate ? resolvedDay : day;
+
   const dateObj = parseIsoDate(day.isoDate);
   const formattedDate = dateObj.toLocaleDateString('en-US', {
     weekday: 'long',
@@ -369,20 +387,20 @@ export const MissalReader: React.FC<MissalReaderProps> = ({
           <section aria-label="First Reading">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="font-display text-2xl font-semibold text-[#1C1917]">
-                {day.firstReading.label}
+                {activeDay.firstReading.label}
               </h2>
               <span className="text-sm font-medium text-[#57534E] tabular-nums">
-                {day.firstReading.citation}
+                {activeDay.firstReading.citation}
               </span>
             </div>
             {showRubrics && (
               <p className="mt-1 font-missal italic text-sm text-[#991B1B]">
-                {day.firstReading.introRubric}
+                {activeDay.firstReading.introRubric}
               </p>
             )}
             <div className={`mt-4 space-y-3 font-missal text-[#1C1917] ${proseClass}`}>
-              {day.firstReading.paragraphs.map((para, i) => {
-                const verseKey = `missal:${day.isoDate}:first:${i}`;
+              {activeDay.firstReading.paragraphs.map((para, i) => {
+                const verseKey = `missal:${activeDay.isoDate}:first:${i}`;
                 const saved = highlights[verseKey];
                 const tokens = saved ? HIGHLIGHT_COLORS[saved.color] : null;
                 return (
@@ -394,7 +412,7 @@ export const MissalReader: React.FC<MissalReaderProps> = ({
                       } else {
                         onSaveHighlight({
                           verseKey,
-                          reference: `${day.firstReading.citation} (Reading I)`,
+                          reference: `${activeDay.firstReading.citation} (Reading I)`,
                           excerpt: para,
                           color: activeBrush,
                           note: saved?.note ?? '',
@@ -424,7 +442,7 @@ export const MissalReader: React.FC<MissalReaderProps> = ({
               })}
             </div>
             <p className="mt-4 font-missal italic text-sm text-[#57534E]">
-              {day.firstReading.closingDialogue}
+              {activeDay.firstReading.closingDialogue}
             </p>
           </section>
 
@@ -437,17 +455,17 @@ export const MissalReader: React.FC<MissalReaderProps> = ({
                 Responsorial Psalm
               </h2>
               <span className="text-sm font-medium text-[#57534E] tabular-nums">
-                {day.psalm.citation}
+                {activeDay.psalm.citation}
               </span>
             </div>
 
             <p className={`mt-3 font-missal font-semibold text-[#1C1917] ${proseClass}`}>
               <span className="text-[#991B1B] mr-2">R.</span>
-              {day.psalm.response}
+              {activeDay.psalm.response}
             </p>
 
             <div className={`mt-4 space-y-3 font-missal text-[#292524] ${proseClass}`}>
-              {day.psalm.stanzas.map((stanza, i) => (
+              {activeDay.psalm.stanzas.map((stanza, i) => (
                 <p key={i} className="pl-4">
                   {stanza}
                 </p>
@@ -456,26 +474,26 @@ export const MissalReader: React.FC<MissalReaderProps> = ({
           </section>
 
           {/* Second Reading */}
-          {day.secondReading && (
+          {activeDay.secondReading && (
             <>
               <hr className="border-[#E3DBCE]" />
               <section aria-label="Second Reading">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="font-display text-2xl font-semibold text-[#1C1917]">
-                    {day.secondReading.label}
+                    {activeDay.secondReading.label}
                   </h2>
                   <span className="text-sm font-medium text-[#57534E] tabular-nums">
-                    {day.secondReading.citation}
+                    {activeDay.secondReading.citation}
                   </span>
                 </div>
                 {showRubrics && (
                   <p className="mt-1 font-missal italic text-sm text-[#991B1B]">
-                    {day.secondReading.introRubric}
+                    {activeDay.secondReading.introRubric}
                   </p>
                 )}
                 <div className={`mt-4 space-y-3 font-missal text-[#1C1917] ${proseClass}`}>
-                  {day.secondReading.paragraphs.map((para, i) => {
-                    const verseKey = `missal:${day.isoDate}:second:${i}`;
+                  {activeDay.secondReading.paragraphs.map((para, i) => {
+                    const verseKey = `missal:${activeDay.isoDate}:second:${i}`;
                     const saved = highlights[verseKey];
                     const tokens = saved ? HIGHLIGHT_COLORS[saved.color] : null;
                     return (
@@ -487,7 +505,7 @@ export const MissalReader: React.FC<MissalReaderProps> = ({
                           } else {
                             onSaveHighlight({
                               verseKey,
-                              reference: `${day.secondReading!.citation} (Reading II)`,
+                              reference: `${activeDay.secondReading!.citation} (Reading II)`,
                               excerpt: para,
                               color: activeBrush,
                               note: saved?.note ?? '',
@@ -513,7 +531,7 @@ export const MissalReader: React.FC<MissalReaderProps> = ({
                   })}
                 </div>
                 <p className="mt-4 font-missal italic text-sm text-[#57534E]">
-                  {day.secondReading.closingDialogue}
+                  {activeDay.secondReading.closingDialogue}
                 </p>
               </section>
             </>
@@ -525,33 +543,33 @@ export const MissalReader: React.FC<MissalReaderProps> = ({
           <section aria-label="Holy Gospel">
             <div className="pb-5">
               <p className="text-xs uppercase tracking-[0.14em] text-[#57534E] font-semibold">
-                {day.alleluia ? 'Gospel Acclamation · Alleluia' : 'Verse Before the Gospel'}
+                {activeDay.alleluia ? 'Gospel Acclamation · Alleluia' : 'Verse Before the Gospel'}
               </p>
               <p className={`mt-2 font-missal italic text-[#292524] ${proseClass}`}>
-                {day.alleluia ? 'Alleluia, alleluia. ' : ''}
-                {day.gospelAcclamation}
-                {day.alleluia ? ' Alleluia, alleluia.' : ''}
+                {activeDay.alleluia ? 'Alleluia, alleluia. ' : ''}
+                {activeDay.gospelAcclamation}
+                {activeDay.alleluia ? ' Alleluia, alleluia.' : ''}
               </p>
             </div>
 
             <div className="flex flex-wrap items-baseline justify-between gap-2 pt-4 border-t border-[#E3DBCE]/70">
               <h2 className="font-display text-3xl font-semibold text-[#1C1917]">
-                {day.gospel.label}
+                {activeDay.gospel.label}
               </h2>
               <span className="text-sm font-medium text-[#57534E] tabular-nums">
-                {day.gospel.citation}
+                {activeDay.gospel.citation}
               </span>
             </div>
 
             {showRubrics && (
               <p className="mt-1.5 font-missal italic text-sm text-[#991B1B]">
-                The Lord be with you. — And with your spirit. · {day.gospel.introRubric} — Glory to you, O Lord.
+                The Lord be with you. — And with your spirit. · {activeDay.gospel.introRubric} — Glory to you, O Lord.
               </p>
             )}
 
             <div className={`mt-4 space-y-3 font-missal text-[#1C1917] ${proseClass}`}>
-              {day.gospel.paragraphs.map((para, i) => {
-                const verseKey = `missal:${day.isoDate}:gospel:${i}`;
+              {activeDay.gospel.paragraphs.map((para, i) => {
+                const verseKey = `missal:${activeDay.isoDate}:gospel:${i}`;
                 const saved = highlights[verseKey];
                 const tokens = saved ? HIGHLIGHT_COLORS[saved.color] : null;
                 return (
@@ -563,7 +581,7 @@ export const MissalReader: React.FC<MissalReaderProps> = ({
                       } else {
                         onSaveHighlight({
                           verseKey,
-                          reference: `${day.gospel.citation} (Gospel)`,
+                          reference: `${activeDay.gospel.citation} (Gospel)`,
                           excerpt: para,
                           color: activeBrush,
                           note: saved?.note ?? '',
@@ -594,13 +612,13 @@ export const MissalReader: React.FC<MissalReaderProps> = ({
             </div>
 
             <p className="mt-4 font-missal italic text-sm text-[#57534E]">
-              {day.gospel.closingDialogue}
+              {activeDay.gospel.closingDialogue}
             </p>
           </section>
 
           {/* Daily Homily Reflection (Inline Meditation linked to Day's Readings) */}
           <DailyReflectionSection
-            day={day}
+            day={activeDay}
             proseClass={proseClass}
             sacristyMemo={sacristyMemo}
             variant="inline"
@@ -675,7 +693,7 @@ export const MissalReader: React.FC<MissalReaderProps> = ({
       {/* TAB 2: DEDICATED DAILY HOMILY REFLECTION */}
       {activeTab === 'reflection' && (
         <DailyReflectionSection
-          day={day}
+          day={activeDay}
           proseClass={proseClass}
           sacristyMemo={sacristyMemo}
           variant="standalone"
