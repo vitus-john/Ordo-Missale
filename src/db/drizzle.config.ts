@@ -1,24 +1,13 @@
+
 import { defineConfig } from 'drizzle-kit';
 import * as dotenv from 'dotenv';
 
 dotenv.config();
 
-const sqlHost = process.env.PGHOST;
-const sqlDbName = process.env.PGDATABASE;
-const user = process.env.PGUSER;
-const password = process.env.PGPASSWORD;
+const databaseUrl = process.env.DATABASE_URL;
 
-if (!sqlHost) {
-  throw new Error('SQL_HOST must be set in environment variables.');
-}
-if (!sqlDbName) {
-  throw new Error('SQL_DB_NAME must be set in environment variables.');
-}
-if (!user) {
-  throw new Error('SQL_ADMIN_USER must be set in environment variables.');
-}
-if (!password) {
-  throw new Error('SQL_ADMIN_PASSWORD must be set in environment variables.');
+if (!databaseUrl) {
+  throw new Error('DATABASE_URL must be set in environment variables.');
 }
 
 export default defineConfig({
@@ -27,11 +16,7 @@ export default defineConfig({
   dialect: 'postgresql',
   schemaFilter: ['public'],
   dbCredentials: {
-    host: sqlHost,
-    user,
-    password,
-    database: sqlDbName,
-    ssl: false,
+    url: databaseUrl,
   },
   verbose: true,
 });
