@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import {
   BookMarked,
@@ -1073,6 +1074,7 @@ export default function App() {
           <span>Prescribed liturgical colors follow the General Instruction of the Roman Missal.</span>
         </div>
       </footer>
+      <Analytics />
     </div>
   );
 }
